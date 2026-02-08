@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>ZipStyle</title>
+
+<style>
+body{margin:0;font-family:Segoe UI;background:#f1f3f6}
+header{
+ background:linear-gradient(45deg,#2874f0,#1a237e);
+ color:white;padding:15px 25px;
+ display:flex;justify-content:space-between;align-items:center
+}
+.logo{font-size:26px;font-weight:bold;cursor:pointer}
+header button{
+ background:#ff9f00;border:none;padding:8px 15px;
+ border-radius:20px;margin-left:8px;cursor:pointer
+}
+.container{padding:25px}
+.page{display:none}
+.tabs{text-align:center;margin-bottom:15px}
+.tabs button{
+ padding:10px 20px;margin:5px;border:none;
+ border-radius:20px;background:#333;color:white;cursor:pointer
+}
+.search-filter{
+ display:flex;gap:10px;max-width:650px;margin:10px auto
+}
+.search-filter input,.search-filter select{
+ flex:1;padding:10px;border-radius:20px;border:1px solid #ccc
+}
+.products{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+ gap:20px
+}
+.card{
+ background:white;padding:15px;border-radius:15px;
+ text-align:center;box-shadow:0 6px 12px rgba(0,0,0,.2);
+ transition:.3s
+}
+.card:hover{transform:scale(1.05)}
+.card img{width:120px;height:120px;cursor:pointer}
+.price{color:green;font-weight:bold}
+.box{
+ background:white;padding:20px;max-width:850px;
+ margin:auto;border-radius:15px
+}
+.cart-item{
+ display:flex;justify-content:space-between;align-items:center;
+ margin-bottom:10px
+}
+.cart-item img{width:50px;height:50px}
+.remove{
+ background:red;color:white;border:none;
+ padding:5px 10px;border-radius:10px;cursor:pointer
+}
+input,textarea,select{
+ width:100%;padding:10px;margin:10px 0;
+ border-radius:8px;border:1px solid #ccc
+}
+.tick{font-size:80px;color:green;text-align:center}
+.order-box{
+ background:#fafafa;padding:10px;border-radius:10px;margin-bottom:10px
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo" onclick="goHome()">✨ ZipStyle</div>
+<div>
+<span id="user"></span>
+<button onclick="goHome()">Home</button>
+<button onclick="openCart()">Cart (<span id="count">0</span>)</button>
+<button onclick="showOrders()">Orders</button>
+<button onclick="showLogin()">Login</button>
+</div>
+</header>
+
+<!-- LOGIN -->
+<div class="container page" id="loginPage">
+<div class="box">
+<h2>Login</h2>
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+</div>
+</div>
+
+<!-- HOME -->
+<div class="container page" id="homePage">
+<div class="tabs">
+<button onclick="setCategory('Fashion')">Fashion</button>
+<button onclick="setCategory('Electronics')">Electronics</button>
+<button onclick="setCategory('Stationery')">Stationery</button>
+</div>
+
+<div class="search-filter">
+<input id="search" placeholder="Search..." onkeyup="render()">
+<select id="priceFilter" onchange="render()">
+<option value="">Sort by price</option>
+<option value="low">Low → High</option>
+<option value="high">High → Low</option>
+</select>
+</div>
+
+<div class="products" id="products"></div>
+</div>
+
+<!-- PRODUCT DETAIL -->
+<div class="container page" id="detailPage">
+<div class="box">
+<img id="dimg" style="width:220px">
+<h2 id="dname"></h2>
+<p id="ddesc"></p>
+<p><b>Category:</b> <span id="dcat"></span></p>
+<h3 class="price" id="dprice"></h3>
+<button onclick="add(selected.n)">Add to Cart</button>
+<button onclick="goHome()">Back</button>
+</div>
+</div>
+
+<!-- CART -->
+<div class="container page" id="cartPage">
+<div class="box">
+<h2>Your Cart</h2>
+<div id="cartItems"></div>
+<p>Subtotal ₹<span id="sub">0</span></p>
+<p>GST ₹40</p>
+<p>Delivery ₹60</p>
+<h3>Total ₹<span id="total">0</span></h3>
+<button onclick="goCheckout()">Checkout</button>
+</div>
+</div>
+
+<!-- CHECKOUT -->
+<div class="container page" id="checkoutPage">
+<div class="box">
+<h2>Delivery Address</h2>
+<textarea id="address"></textarea>
+<button onclick="goPayment()">Continue</button>
+</div>
+</div>
+
+<!-- PAYMENT -->
+<div class="container page" id="paymentPage">
+<div class="box">
+<h2>Payment</h2>
+<select>
+<option>Cash on Delivery</option>
+<option>UPI</option>
+<option>Card</option>
+</select>
+<button onclick="placeOrder()">Pay</button>
+</div>
+</div>
+
+<!-- THANK YOU -->
+<div class="container page" id="thankPage">
+<div class="box">
+<div class="tick">✔</div>
+<h2>Thank you for shopping with ZipStyle!</h2>
+<p>Estimated delivery: <b id="date"></b></p>
+<button onclick="goHome()">Return Home</button>
+</div>
+</div>
+
+<!-- ORDER HISTORY -->
+<div class="container page" id="ordersPage">
+<div class="box">
+<h2>Your Orders</h2>
+<div id="ordersList"></div>
+</div>
+</div>
+
+<script>
+let pages=document.querySelectorAll(".page");
+function show(id){
+ pages.forEach(p=>p.style.display="none");
+ document.getElementById(id).style.display="block";
+}
+function goHome(){show("homePage")}
+function showLogin(){show("loginPage")}
+function openCart(){show("cartPage")}
+function goCheckout(){show("checkoutPage")}
+function goPayment(){show("paymentPage")}
+function showOrders(){renderOrders();show("ordersPage")}
+
+let data=[ /* SAME PRODUCT DATA AS BEFORE */ 
+{n:"T-Shirt",p:799,i:"tshirt.jpg",c:"Fashion",d:"Cotton casual T-Shirt"},
+{n:"Jeans",p:1499,i:"jeans.jpg",c:"Fashion",d:"Slim fit jeans"},
+{n:"Jacket",p:2499,i:"jacket.jpg",c:"Fashion",d:"Winter jacket"},
+{n:"Kurta",p:1299,i:"kurta.jpg",c:"Fashion",d:"Ethnic kurta"},
+{n:"Dress",p:1999,i:"dress.jpg",c:"Fashion",d:"Stylish dress"},
+{n:"Hoodie",p:1799,i:"hoodie.jpg",c:"Fashion",d:"Warm hoodie"},
+{n:"Shirt",p:1199,i:"shirt.jpg",c:"Fashion",d:"Formal shirt"},
+{n:"Track Pants",p:999,i:"trackpant.jpg",c:"Fashion",d:"Comfort wear"},
+{n:"Saree",p:2999,i:"saree.jpg",c:"Fashion",d:"Traditional saree"},
+{n:"Cap",p:399,i:"cap.jpg",c:"Fashion",d:"Fashion cap"},
+{n:"Formal Pants",p:1899,i:"formalpant.jpg",c:"Fashion",d:"Office wear"},
+{n:"Night Suit",p:1399,i:"nightsuit.jpg",c:"Fashion",d:"Sleep wear"},
+{n:"Ethnic Wear",p:3499,i:"ethnicwear.jpg",c:"Fashion",d:"Festival wear"},
+{n:"Winter Coat",p:2799,i:"wintercoat.jpg",c:"Fashion",d:"Heavy coat"},
+{n:"Denim Shirt",p:1599,i:"denimshirt.jpg",c:"Fashion",d:"Denim style"},
+{n:"Palazzo",p:1299,i:"palazzo.jpg",c:"Fashion",d:"Comfort palazzo"},
+{n:"Phone",p:15999,i:"phone.jpg",c:"Electronics",d:"5G Smartphone"},
+{n:"Laptop",p:55999,i:"laptop.jpg",c:"Electronics",d:"High-performance laptop"},
+{n:"Earbuds",p:2999,i:"earbud.jpg",c:"Electronics",d:"Wireless earbuds"},
+{n:"Tablet",p:24999,i:"tablet.jpg",c:"Electronics",d:"10-inch tablet"},
+{n:"Camera",p:45999,i:"camera.jpg",c:"Electronics",d:"DSLR camera"},
+{n:"Smart Watch",p:4999,i:"smartwatch.jpg",c:"Electronics",d:"Fitness smartwatch"},
+{n:"Notebook",p:199,i:"notebook.jpg",c:"Stationery",d:"Ruled notebook"},
+{n:"Pen",p:49,i:"pen.jpg",c:"Stationery",d:"Smooth pen"},
+{n:"School Bag",p:1299,i:"schoolbag.jpg",c:"Stationery",d:"Durable bag"},
+{n:"Calculator",p:599,i:"calculator.jpg",c:"Stationery",d:"Scientific calculator"},
+{n:"Marker",p:99,i:"marker.jpg",c:"Stationery",d:"Permanent marker"}
+];
+
+let cart=[],sum=0,current="Fashion",selected=null;
+let orders=JSON.parse(localStorage.getItem("orders")||"[]");
+
+function setCategory(c){current=c;render()}
+function render(){
+ let v=search.value.toLowerCase();
+ let list=data.filter(p=>p.c===current && p.n.toLowerCase().includes(v));
+ if(priceFilter.value==="low")list.sort((a,b)=>a.p-b.p);
+ if(priceFilter.value==="high")list.sort((a,b)=>b.p-a.p);
+ products.innerHTML="";
+ list.forEach(p=>{
+  products.innerHTML+=`
+  <div class="card">
+   <img src="image/${p.i}" onclick="view('${p.n}')">
+   <h3>${p.n}</h3>
+   <p class="price">₹${p.p}</p>
+   <button onclick="add('${p.n}')">Add to Cart</button>
+  </div>`;
+ });
+}
+
+function view(n){
+ selected=data.find(x=>x.n===n);
+ show("detailPage");
+ dimg.src="image/"+selected.i;
+ dname.innerText=selected.n;
+ ddesc.innerText=selected.d;
+ dcat.innerText=selected.c;
+ dprice.innerText="₹"+selected.p;
+}
+
+function add(n){
+ let p=data.find(x=>x.n===n);
+ cart.push(p);sum+=p.p;updateCart();
+}
+
+function updateCart(){
+ cartItems.innerHTML="";
+ cart.forEach((c,i)=>{
+  cartItems.innerHTML+=`
+  <div class="cart-item">
+   <img src="image/${c.i}">
+   ${c.n} ₹${c.p}
+   <button class="remove" onclick="remove(${i})">X</button>
+  </div>`;
+ });
+ sub.innerText=sum;
+ total.innerText=cart.length?sum+100:0;
+ count.innerText=cart.length;
+}
+
+function remove(i){sum-=cart[i].p;cart.splice(i,1);updateCart()}
+
+function placeOrder(){
+ let del=new Date();
+ del.setDate(del.getDate()+3+Math.floor(Math.random()*4));
+ date.innerText=del.toDateString();
+
+ orders.push({
+  items:[...cart],
+  total:sum+100,
+  date:new Date().toDateString()
+ });
+ localStorage.setItem("orders",JSON.stringify(orders));
+
+ cart=[];sum=0;updateCart();
+ show("thankPage");
+}
+
+function renderOrders(){
+ ordersList.innerHTML="";
+ if(!orders.length){
+  ordersList.innerHTML="<p>No orders yet</p>";return;
+ }
+ orders.forEach(o=>{
+  let names=o.items.map(i=>i.n).join(", ");
+  ordersList.innerHTML+=`
+  <div class="order-box">
+   <b>${o.date}</b><br>
+   ${names}<br>
+   Total: ₹${o.total}
+  </div>`;
+ });
+}
+
+function login(){
+ if(!username.value||!password.value){
+  alert("Enter username and password");return;
+ }
+ user.innerText="Hello, "+username.value;
+ goHome();
+}
+
+render();goHome();
+</script>
+
+</body>
+</html>
